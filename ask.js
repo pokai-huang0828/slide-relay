@@ -48,6 +48,7 @@
   }
 
   const mq = new RSRelay({
+    sid, room: 'a',
     onStatus: (s, changed) => { online = s === 'online'; if (online && changed) hello(); draw(); },
     onMessage: async (_t, bytes) => {
       const m = await RSCrypto.openSigned(key, vkey, bytes); // only the speaker's computer can make these

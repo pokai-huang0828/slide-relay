@@ -72,6 +72,7 @@
 
   // ---------- relay ----------
   const mq = new RSRelay({
+    sid,
     onStatus: (s, changed) => { online = s === 'online'; if (online && changed) hello(); render(); },
     onMessage: async (_topic, bytes) => {
       const m = await RSCrypto.openSigned(key, vkey, bytes); // only the computer can make these
@@ -256,7 +257,7 @@
   });
   document.addEventListener('keydown', (e) => {
     lastTouch = Date.now(); keepAwake(); // a clicker or keyboard counts as use too
-    if (e.target.tagName === 'INPUT' || $('nextBtn').disabled) return;
+    if (e.repeat || e.target.tagName === 'INPUT' || $('nextBtn').disabled) return; // a held-down key flips once
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); cmd('next', here()); }
     if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); cmd('prev', here()); }
   });

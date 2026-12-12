@@ -3,7 +3,7 @@
 // It notices dead connections (unanswered ping, no CONNACK) and reconnects by itself.
 (function (root) {
   const enc = new TextEncoder(), dec = new TextDecoder();
-  const MAX_IN = 1100000; // the public brokers refuse bigger packets anyway; ignore anything larger
+  const MAX_IN = 1100000; // our relay drops bigger packets anyway; ignore anything larger
   const MAX_QUEUE = 1000000; // don't pile up more than ~1 MB of unsent data in the browser
 
   function str(s) { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; }
