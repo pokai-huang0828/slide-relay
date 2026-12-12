@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1116">
+<title>向講者提問</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <span class="dot" id="dot"></span>
+    <span class="status" id="status" aria-live="polite">連線中…</span>
+  </div>
+  <div class="banner warn" id="bannerWarn" aria-live="polite"></div>
+  <div class="main">
+    <div class="notes-card ask-card">
+      <div class="ask-title">向講者提問</div>
+      <textarea id="q" rows="3" maxlength="300" placeholder="寫下你的問題…"></textarea>
+      <input id="nm" maxlength="24" placeholder="你的名字（可以不填）" autocomplete="off">
+      <button class="primary" id="send">送出問題</button>
+      <div class="sent-note" id="sent" aria-live="polite"></div>
+    </div>
+    <div class="shot-label">大家的問題（按 ▲ 表示你也想知道）</div>
+    <div class="list" id="list"></div>
+  </div>
+  <script src="shared/mqtt.js"></script>
+  <script src="shared/crypto.js"></script>
+  <script src="shared/relay.js"></script>
+  <script src="ask.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1116">
+<title>簡報遙控器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <span class="dot" id="dot"></span>
+    <span class="status" id="status" aria-live="polite">連線中…</span>
+    <button class="timer hidden" id="timer" aria-label="計時器：點一下開始或暫停，長按歸零">00:00</button>
+    <span class="counter" id="counter" aria-live="polite">– / –</span>
+  </div>
+  <div class="banner warn" id="bannerWarn" aria-live="polite"></div>
+  <div class="banner bad" id="bannerBad" aria-live="polite"></div>
+
+  <div class="tabs hidden" id="tabs">
+    <button class="on" data-tab="slides">投影片</button>
+    <button data-tab="qa">觀眾提問<span class="badge hidden" id="qaBadge">0</span></button>
+    <button data-tab="people">共同簡報者</button>
+  </div>
+
+  <div class="main" id="tab-slides">
+    <div class="previews">
+      <div><div class="shot-label">現在</div><div class="shot" id="shotNow">還沒有畫面</div></div>
+      <div><div class="shot-label">下一頁</div><div class="shot" id="shotNext">—</div></div>
+    </div>
+    <div class="notes-card">
+      <div class="notes-head">
+        <span class="label">講稿</span>
+        <button id="fontDown" aria-label="字變小">A−</button><button id="fontUp" aria-label="字變大">A+</button>
+      </div>
+      <div class="notes-warn hidden" id="notesWarn" role="status"></div>
+      <div class="notes empty" id="notes">這一頁沒有講稿</div>
+      <div class="next-notes hidden" id="nextNotes"></div>
+    </div>
+  </div>
+
+  <div class="main hidden" id="tab-qa">
+    <div class="small-row"><button id="overlayBtn">在投影片上顯示提問 QR code</button><button id="qaClearBtn" class="grow-0">全部清除</button></div>
+    <div class="list" id="qaList"></div>
+  </div>
+
+  <div class="main hidden" id="tab-people">
+    <div class="small-row"><button id="lockBtn">只有我能翻頁：關</button></div>
+    <div class="list" id="peopleList"></div>
+  </div>
+
+  <div class="controls">
+    <div class="small-row">
+      <button id="firstBtn">⏮ 第一頁</button>
+      <button id="gotoBtn">跳頁</button>
+      <button id="blackBtn">黑畫面</button>
+      <button id="startBtn" class="hidden">▶ 開始播放</button>
+    </div>
+    <div class="row">
+      <button class="big" id="prevBtn">◀ 上一頁</button>
+      <button class="big next" id="nextBtn">下一頁 ▶</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="nameSheet">
+    <div class="box">
+      <h2>一起簡報</h2>
+      <p>輸入你的名字，主講人會看到是誰在翻頁。</p>
+      <input id="nameInput" maxlength="24" placeholder="你的名字" autocomplete="name">
+      <button class="primary" id="nameOk">加入</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="gotoSheet">
+    <div class="box">
+      <h2>跳到第幾頁？</h2>
+      <input id="gotoInput" type="number" inputmode="numeric" min="1" placeholder="頁碼">
+      <div class="row"><button id="gotoCancel" style="flex:1">取消</button><button class="primary" id="gotoOk" style="flex:1">跳過去</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="shared/mqtt.js"></script>
+  <script src="shared/crypto.js"></script>
+  <script src="shared/relay.js"></script>
+  <script src="remote.js"></script>
+</body>
+</html>
