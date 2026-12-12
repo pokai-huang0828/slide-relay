@@ -20,7 +20,7 @@
   // ---------- state ----------
   let st = null, qaMsg = null, bye = false, byeGone = false; // last state / Q&A list; the computer stopped; this link was replaced
   let lastHost = 0, hostMark = null, online = false; // when we last heard from the computer; its newest message (boot, seq, ts)
-  let noAnswer = 0;                              // when a command of ours went unanswered
+  let noAnswer = 0, kickAt = 0;                  // when a command of ours went unanswered; when we last checked our connection
   const skews = []; let skew = 0, lastOutTs = 0; // computer clock minus phone clock; our last command time
   let pendingFlip = 0, helloT = null, shownPage, stateAt = 0;
   const pending = new Map();                     // time stamp of a command we sent -> { c, at }
@@ -76,6 +76,7 @@
     onMessage: async (_topic, bytes) => {
       const m = await RSCrypto.openSigned(key, vkey, bytes); // only the computer can make these
       if (!m || typeof m !== 'object' || typeof m.ts !== 'number' || !isFinite(m.ts) || typeof m.seq !== 'number' || typeof m.boot !== 'string') return;
+      if (byeGone) return; // this link was replaced: nothing valid can come for it any more
       if (m.t === 'img') { // a picture may be an old copy, so it doesn't count as "the computer is there"
         if (typeof m.page !== 'string' || typeof m.d !== 'string' || !m.d.startsWith('data:image/jpeg;base64,')) return;
         if (!newer(m, imgMark.get(m.page))) return; // an older copy of a picture we already have
@@ -94,7 +95,7 @@
         if (role !== 'p' || !Array.isArray(m.list) || !newer(m, qaMsg)) return;
         qaMsg = { boot: m.boot, seq: m.seq, ts: m.ts, list: m.list.slice(0, 300).filter((q) => q && typeof q.id === 'string').map(cleanQ) };
       } else if (m.t === 'bye') {
-        if (st && !newer(m, st)) return;
+        if (st && !newer(m, st) && !m.gone) return;
         st = cleanState(Object.assign({}, st || {}, { boot: m.boot, seq: m.seq, ts: m.ts, live: false }));
         bye = true; byeGone = !!m.gone;
       } else if (m.t === 'ack') {
@@ -137,7 +138,7 @@
   }
   // The computer answers every command. If it says no, tell the person why.
   const WHY = {
-    old: '網路太慢，剛才那一下沒有執行，請再按一次', stale: '畫面已經換頁了，剛才那一下沒有執行',
+    old: '網路太慢，剛才那一下沒有執行，請再按一次', stale: '剛才那一下太晚送到，沒有執行（避免一次翻好幾頁）',
     paused: '主講人暫停了你的翻頁權限', locked: '主講人鎖定了，只有主講人能翻頁', 'not-live': '電腦目前沒有在投影播放',
   };
   function onAck(m) {
@@ -152,7 +153,8 @@
     let lost = false;
     for (const [ts, p] of pending) if (now - p.at >= 4000) { pending.delete(ts); lost = true; }
     if (!lost) return;
-    noAnswer = now; mq.kick();
+    noAnswer = now;
+    if (now - kickAt >= 5000) { kickAt = now; mq.kick(); } // let each 4 s check finish
     toast('電腦沒有回應。請確認電腦上的簡報分頁還開著、有網路。'); render();
   }, 500);
   // A picture that hasn't arrived 2.5 s after the slide changed: ask for it again (at most every 5 s).

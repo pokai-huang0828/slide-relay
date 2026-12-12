@@ -52,6 +52,7 @@
     onMessage: async (_t, bytes) => {
       const m = await RSCrypto.openSigned(key, vkey, bytes); // only the speaker's computer can make these
       if (!m || typeof m !== 'object' || typeof m.ts !== 'number' || !isFinite(m.ts) || typeof m.seq !== 'number' || typeof m.boot !== 'string') return;
+      if (byeGone) return; // this link was replaced: nothing valid can come for it any more
       if (m.t === 'qa') { // the list and the heartbeat are ordered separately, so one can't hide the other
         if (!Array.isArray(m.list) || !newer(m, lastQa)) return;
         lastQa = mark(m); bye = false; byeGone = false;
@@ -61,7 +62,7 @@
         if (!newer(m, lastBeat)) return;
         lastBeat = mark(m); bye = false; byeGone = false;
       } else if (m.t === 'bye') { // a list or heartbeat sent before it can't undo it
-        if (!newer(m, lastQa) || !newer(m, lastBeat)) return;
+        if (!m.gone && (!newer(m, lastQa) || !newer(m, lastBeat))) return;
         lastQa = lastBeat = mark(m); bye = true; byeGone = !!m.gone;
       } else return;
       heard(m);
