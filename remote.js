@@ -29,6 +29,9 @@
   let notesSize = Number(localStorage.getItem('rs-notes-size')) || 20;
 
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+  // 1 when version a is newer than b, -1 when older, 0 when the same ('' = unknown = oldest)
+  const cmpVer = (a, b) => { const x = (a || '0').split('.').map(Number), y = (b || '0').split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1; return 0; };
   const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   // Only take messages newer than what we have: same computer session -> its counter, otherwise its clock.
   const newer = (m, old) => !old || (m.boot === old.boot ? m.seq > old.seq : m.ts > old.ts);
@@ -38,6 +41,7 @@
       page: str(m.page, 200) || null, next: str(m.next, 200) || null, black: !!m.black,
       notes: str(m.notes, 20000), nextNotes: str(m.nextNotes, 20000), notesState: str(m.notesState, 20), locked: !!m.locked,
       paused: Array.isArray(m.paused) ? m.paused.filter((x) => typeof x === 'string') : [],
+      ver: str(m.ver, 20), // the computer's version of 簡報接力 (older ones don't send it)
       newHost: Array.isArray(m.pages), // older versions of the extension send no page list (and can't end the show)
       pages: (Array.isArray(m.pages) ? m.pages : []).slice(0, 400).map((x) => (typeof x === 'string' ? x.slice(0, 200) : null)),
       skip: (Array.isArray(m.skip) ? m.skip : []).filter((x) => Number.isInteger(x)).slice(0, 400),
@@ -354,6 +358,7 @@
     else if (bye) warn = role === 'p' ? '電腦上的「簡報接力」已經停止。重新按「開始」之後，請掃描新的 QR code。' : '主講人的電腦已經停止遙控。重新開始之後，這個畫面會自動恢復。';
     else if (online && lastHost && !hostAlive) warn = '收不到電腦的訊息。請確認電腦上的 Google 簡報分頁還開著、電腦有網路。';
     else if (online && !lastHost) warn = '等待電腦回應。請確認電腦上的「簡報接力」已經按「開始」。';
+    else if (st && cmpVer(st.ver, RSConfig.version) < 0) warn = `電腦上的「簡報接力」是舊版（${st.ver ? 'v' + st.ver : '0.3.0 或更早'}），有些按鈕不能用。請在電腦的擴充功能頁按 🔄，再重新整理 Google 簡報分頁。`;
     else if (st && !st.live) warn = '目前沒有在投影播放。' + (role === 'p' ? '可以按「開始播放」，或在電腦上按「投影播放」。' : '請等主講人開始播放。');
     $('bannerWarn').textContent = warn; $('bannerWarn').classList.toggle('show', !!warn);
     const bad = paused && !bye ? (st.locked ? '主講人暫時鎖定了，只有主講人能翻頁。' : '主講人暫停了你的翻頁權限。') : '';
@@ -371,6 +376,9 @@
     if (!st) return;
 
     $('counter').textContent = (st.n || '–') + ' / ' + (st.total || '–');
+    const hostOld = cmpVer(st.ver, RSConfig.version) < 0, phoneOld = cmpVer(st.ver, RSConfig.version) > 0;
+    $('verLine').textContent = `版本：電腦 ${st.ver ? 'v' + st.ver : '舊版（0.3.0 或更早）'}・手機 v${RSConfig.version}` + (phoneOld ? '（手機網頁是舊的，請重新整理這一頁）' : '');
+    $('verLine').classList.toggle('old', hostOld || phoneOld);
     if (st.page !== shownPage) { shownPage = st.page; $('tab-slides').scrollTop = 0; }
     shot($('shotNow'), st.page, st.live ? '畫面讀取中…' : '還沒有畫面');
     shot($('shotNext'), st.next, st.next ? '讀取中…' : st.live ? '最後一頁' : '—');

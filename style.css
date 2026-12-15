@@ -103,3 +103,5 @@ button { touch-action: manipulation; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 5px; font-size: 13px; color: var(--muted); border: 2px solid transparent; }
 .tile .shot { border: 0; }
 .tile.now { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.ver-line { font-size: 12px; color: var(--muted); text-align: center; padding: 2px 0 6px; }
+.ver-line.old { color: var(--warn); }
