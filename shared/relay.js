@@ -4,7 +4,7 @@
 (function (root) {
   const RSConfig = {
     // Version of 簡報接力. Raise it (and the manifest's) with every update; the popup and the phone show it.
-    version: '0.3.1',
+    version: '0.3.2',
     relays: ['wss://slide-relay.slide-relay-tw.workers.dev'],
     // Topics for one session id (sid). Each role has its own key, so an audience member can't flip slides.
     //   'hp' computer->presenter, 'hc' computer->co-presenters, 'ha' computer->audience

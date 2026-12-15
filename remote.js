@@ -177,7 +177,7 @@
       needAt.set(page, now); if (needAt.size > 100) needAt.clear();
       send({ t: 'need', page });
     }
-    if (gridOpen()) askGrid(false); // page list open and still missing pictures: ask again every 8 s
+    askGrid(false); // get the small pictures for the page list ahead of time (asks again every 8 s while some are missing)
   }, 1000);
 
   // ---------- keep the screen on while in use, reconnect quickly after the phone wakes up ----------
@@ -245,7 +245,7 @@
   };
   $('gotoCancel').onclick = closeGrid;
   $('gotoSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeGrid(); }); // tap outside the box
-  const picOf = (page) => page && (tiny.get(page) || imgs.get(page));
+  const picOf = (page) => page && (imgs.get(page) || tiny.get(page));
   function askGrid(force) {
     if (!st || !st.live || !online || (!force && Date.now() - gridAskAt < 8000)) return;
     const need = st.pages.filter((p, j) => p && !st.skip.includes(j) && !picOf(p));
@@ -330,7 +330,7 @@
 
   // ---------- drawing ----------
   function shot(el, page, fallback) {
-    const src = page && imgs.get(page);
+    const src = picOf(page); // the big picture, or the small one until the big one comes
     const img = el.querySelector('img');
     if (src) {
       if (!img) { el.textContent = ''; const i = document.createElement('img'); i.alt = ''; i.src = src; el.appendChild(i); }
