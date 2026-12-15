@@ -38,6 +38,7 @@
       page: str(m.page, 200) || null, next: str(m.next, 200) || null, black: !!m.black,
       notes: str(m.notes, 20000), nextNotes: str(m.nextNotes, 20000), notesState: str(m.notesState, 20), locked: !!m.locked,
       paused: Array.isArray(m.paused) ? m.paused.filter((x) => typeof x === 'string') : [],
+      newHost: Array.isArray(m.pages), // older versions of the extension send no page list (and can't end the show)
       pages: (Array.isArray(m.pages) ? m.pages : []).slice(0, 400).map((x) => (typeof x === 'string' ? x.slice(0, 200) : null)),
       skip: (Array.isArray(m.skip) ? m.skip : []).filter((x) => Number.isInteger(x)).slice(0, 400),
     };
@@ -145,6 +146,7 @@
   const WHY = {
     old: '網路太慢，剛才那一下沒有執行，請再按一次', stale: '剛才那一下太晚送到，沒有執行（避免一次翻好幾頁）',
     paused: '主講人暫停了你的翻頁權限', locked: '主講人鎖定了，只有主講人能翻頁', 'not-live': '電腦目前沒有在投影播放',
+    unknown: '電腦上的「簡報接力」是舊版：請在擴充功能頁按 🔄，再重新整理 Google 簡報分頁',
   };
   function onAck(m) {
     pending.delete(m.cts);
@@ -262,6 +264,9 @@
       }
     }
     for (const t of box.children) { t.classList.toggle('now', Number(t.dataset.n) === st.n); shot(t.firstChild, t.dataset.page, ''); }
+    const note = !st.newHost ? '電腦上的「簡報接力」是舊版，所以沒有小圖。請在擴充功能頁按 🔄，再重新整理 Google 簡報分頁。'
+      : !st.pages.length ? '小圖還沒準備好（電腦讀完講稿之後才有），還是可以點頁碼跳頁。' : '';
+    $('gridNote').textContent = note; $('gridNote').classList.toggle('hidden', !note);
   }
   $('fontUp').onclick = () => setSize(notesSize + 2);
   $('fontDown').onclick = () => setSize(notesSize - 2);
