@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e1116">
 <title>簡報遙控器</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div class="top">
@@ -57,6 +57,7 @@
       <button id="firstBtn">⏮ 第一頁</button>
       <button id="gotoBtn">跳頁</button>
       <button id="blackBtn">黑畫面</button>
+      <button id="endBtn" class="hidden">■ 停止播放</button>
       <button id="startBtn" class="hidden">▶ 開始播放</button>
     </div>
     <div class="row">
@@ -74,11 +75,10 @@
     </div>
   </div>
 
-  <div class="sheet" id="gotoSheet">
+  <div class="sheet grid-sheet" id="gotoSheet">
     <div class="box">
-      <h2>跳到第幾頁？</h2>
-      <input id="gotoInput" type="number" inputmode="numeric" min="1" placeholder="頁碼">
-      <div class="row"><button id="gotoCancel" style="flex:1">取消</button><button class="primary" id="gotoOk" style="flex:1">跳過去</button></div>
+      <div class="grid-head"><h2>點一頁跳過去</h2><button id="gotoCancel">關閉</button></div>
+      <div class="grid" id="gotoGrid"></div>
     </div>
   </div>
 
@@ -87,6 +87,6 @@
   <script src="shared/mqtt.js?v=2"></script>
   <script src="shared/crypto.js?v=2"></script>
   <script src="shared/relay.js?v=2"></script>
-  <script src="remote.js?v=2"></script>
+  <script src="remote.js?v=3"></script>
 </body>
 </html>

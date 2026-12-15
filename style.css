@@ -94,3 +94,12 @@ button { touch-action: manipulation; }
 .section-note { font-size: 13px; color: var(--muted); padding: 2px 2px 4px; line-height: 1.5; }
 .small-row button.grow-0 { flex: 0 0 auto; padding: 9px 12px; }
 .item .me { font-size: 11px; color: var(--accent2); margin-left: 6px; }
+/* page list for jumping (opens from the bottom) */
+.sheet.grid-sheet { align-items: flex-end; padding: 0; }
+.grid-sheet .box { max-width: 720px; max-height: 88vh; border-radius: 18px 18px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+.grid-head { display: flex; align-items: center; gap: 10px; }
+.grid-head h2 { flex: 1; }
+.grid { overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 4px; padding: 5px; font-size: 13px; color: var(--muted); border: 2px solid transparent; }
+.tile .shot { border: 0; }
+.tile.now { border-color: var(--accent); color: var(--text); font-weight: 700; }

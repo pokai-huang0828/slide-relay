@@ -25,6 +25,7 @@
   let pendingFlip = 0, helloT = null, shownPage, stateAt = 0;
   const pending = new Map();                     // time stamp of a command we sent -> { c, at }
   const imgs = new Map(), imgMark = new Map(), needAt = new Map(); // pageId -> picture / its (boot, seq, ts); when we last asked for a missing one
+  const tiny = new Map(); let gridAskAt = 0, gridSig = '';          // small pictures for the page list
   let notesSize = Number(localStorage.getItem('rs-notes-size')) || 20;
 
   const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
@@ -37,6 +38,8 @@
       page: str(m.page, 200) || null, next: str(m.next, 200) || null, black: !!m.black,
       notes: str(m.notes, 20000), nextNotes: str(m.nextNotes, 20000), notesState: str(m.notesState, 20), locked: !!m.locked,
       paused: Array.isArray(m.paused) ? m.paused.filter((x) => typeof x === 'string') : [],
+      pages: (Array.isArray(m.pages) ? m.pages : []).slice(0, 400).map((x) => (typeof x === 'string' ? x.slice(0, 200) : null)),
+      skip: (Array.isArray(m.skip) ? m.skip : []).filter((x) => Number.isInteger(x)).slice(0, 400),
     };
     if (role === 'p') {
       const t = m.timer || {};
@@ -80,11 +83,12 @@
       if (byeGone) return; // this link was replaced: nothing valid can come for it any more
       if (m.t === 'img') { // a picture may be an old copy, so it doesn't count as "the computer is there"
         if (typeof m.page !== 'string' || typeof m.d !== 'string' || !m.d.startsWith('data:image/jpeg;base64,')) return;
-        if (!newer(m, imgMark.get(m.page))) return; // an older copy of a picture we already have
-        imgMark.set(m.page, { boot: m.boot, seq: m.seq, ts: m.ts });
-        while (imgMark.size > 300) imgMark.delete(imgMark.keys().next().value);
-        imgs.set(m.page, m.d);
-        while (imgs.size > 80) imgs.delete(imgs.keys().next().value);
+        const mk = (m.small ? 's:' : '') + m.page, box = m.small ? tiny : imgs; // small = for the page list
+        if (!newer(m, imgMark.get(mk))) return; // an older copy of a picture we already have
+        imgMark.set(mk, { boot: m.boot, seq: m.seq, ts: m.ts });
+        while (imgMark.size > 900) imgMark.delete(imgMark.keys().next().value);
+        box.set(m.page, m.d);
+        while (box.size > (m.small ? 400 : 80)) box.delete(box.keys().next().value);
         render(); return;
       }
       if (m.t === 'state') {
@@ -167,6 +171,7 @@
       needAt.set(page, now); if (needAt.size > 100) needAt.clear();
       send({ t: 'need', page });
     }
+    if (gridOpen()) askGrid(false); // page list open and still missing pictures: ask again every 8 s
   }, 1000);
 
   // ---------- keep the screen on while in use, reconnect quickly after the phone wakes up ----------
@@ -221,20 +226,43 @@
   $('firstBtn').onclick = () => cmd('first');
   $('blackBtn').onclick = () => cmd('black', { v: !(st && st.black) });
   $('startBtn').onclick = () => cmd('start');
+  $('endBtn').onclick = () => { if (confirm('停止播放？電腦會離開投影播放畫面。')) cmd('stop'); };
+  // Jump: a list of every slide with its picture; tap one to go there.
+  const gridOpen = () => $('gotoSheet').classList.contains('show');
+  const closeGrid = () => $('gotoSheet').classList.remove('show');
   $('gotoBtn').onclick = () => {
-    const i = $('gotoInput');
-    i.value = '';
-    i.placeholder = st && st.total ? `1 – ${st.total}（現在第 ${st.n} 頁）` : '頁碼';
-    if (st && st.total) i.max = st.total; else i.removeAttribute('max');
-    $('gotoSheet').classList.add('show'); i.focus();
+    gridSig = ''; drawGrid();
+    $('gotoSheet').classList.add('show');
+    const now = $('gotoGrid').querySelector('.now');
+    if (now) now.scrollIntoView({ block: 'center' });
+    askGrid(true);
   };
-  $('gotoCancel').onclick = () => $('gotoSheet').classList.remove('show');
-  $('gotoOk').onclick = () => {
-    const n = parseInt($('gotoInput').value, 10);
-    if (!(n >= 1) || (st && st.total && n > st.total)) { $('gotoInput').value = ''; toast(st && st.total ? `請輸入 1 到 ${st.total}` : '請輸入頁碼'); return; }
-    cmd('goto', { n }); $('gotoSheet').classList.remove('show');
-  };
-  $('gotoInput').onkeydown = (e) => { if (e.key === 'Enter') $('gotoOk').click(); };
+  $('gotoCancel').onclick = closeGrid;
+  $('gotoSheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeGrid(); }); // tap outside the box
+  const picOf = (page) => page && (tiny.get(page) || imgs.get(page));
+  function askGrid(force) {
+    if (!st || !st.live || !online || (!force && Date.now() - gridAskAt < 8000)) return;
+    const need = st.pages.filter((p, j) => p && !st.skip.includes(j) && !picOf(p));
+    if (!need.length) return;
+    gridAskAt = Date.now(); send({ t: 'grid', need });
+  }
+  function drawGrid() {
+    if (!st) return;
+    const box = $('gotoGrid'), total = Math.max(st.total, st.pages.length);
+    const sig = JSON.stringify([total, st.pages, st.skip]);
+    if (sig !== gridSig) {
+      gridSig = sig; box.textContent = '';
+      for (let j = 0; j < total; j++) {
+        const skip = st.skip.includes(j), t = el('button', 'tile');
+        t.dataset.n = j + 1; t.dataset.page = st.pages[j] || '';
+        t.append(el('div', 'shot'), el('span', '', (j + 1) + (skip ? '・跳過' : '')));
+        t.disabled = skip; // a skipped slide isn't shown in the slideshow
+        t.onclick = () => { closeGrid(); if (st && j + 1 !== st.n) cmd('goto', { n: j + 1 }); };
+        box.appendChild(t);
+      }
+    }
+    for (const t of box.children) { t.classList.toggle('now', Number(t.dataset.n) === st.n); shot(t.firstChild, t.dataset.page, ''); }
+  }
   $('fontUp').onclick = () => setSize(notesSize + 2);
   $('fontDown').onclick = () => setSize(notesSize - 2);
   function setSize(v) { notesSize = Math.max(12, Math.min(44, v)); localStorage.setItem('rs-notes-size', notesSize); document.documentElement.style.setProperty('--notes-size', notesSize + 'px'); }
@@ -329,6 +357,8 @@
     const can = !!(online && hostAlive && !bye && st && st.live && !paused);
     ['nextBtn', 'prevBtn', 'firstBtn', 'gotoBtn', 'blackBtn'].forEach((id) => { $(id).disabled = !can; });
     $('startBtn').classList.toggle('hidden', !(role === 'p' && st && !st.live && !bye));
+    $('endBtn').classList.toggle('hidden', !(role === 'p' && st && st.live && !bye));
+    $('endBtn').disabled = !can;
     $('startBtn').disabled = !(online && hostAlive && !bye);
     $('blackBtn').textContent = st && st.black ? '恢復畫面' : '黑畫面';
     $('blackBtn').classList.toggle('on', !!(st && st.black));
@@ -347,6 +377,7 @@
     const nn = st.nextNotes.trim();
     $('nextNotes').textContent = nn ? '下一頁：' + nn : '';
     $('nextNotes').classList.toggle('hidden', !nn);
+    if (gridOpen()) drawGrid();
 
     if (role === 'p') {
       drawTimer();
